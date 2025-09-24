@@ -1,0 +1,30 @@
+cmake_minimum_required(VERSION 3.13)
+
+# Pull in SDK (must be before project)
+include(pico_sdk_import.cmake)
+
+project(calibration_project C CXX ASM)
+set(CMAKE_C_STANDARD 11)
+set(CMAKE_CXX_STANDARD 17)
+
+if (PICO_SDK_VERSION_STRING VERSION_LESS "2.1.0")
+    message(FATAL_ERROR "Raspberry Pi Pico SDK version 2.1.0 (or later) required. Your version is ${PICO_SDK_VERSION_STRING}")
+endif()
+pico_sdk_init()
+
+add_executable(calibration main.cc)
+
+pico_enable_stdio_uart(calibration 1)
+pico_enable_stdio_usb(calibration 0)
+
+add_subdirectory(../.. ICM20948)
+
+# create map/bin/hex/uf2 file etc.
+pico_add_extra_outputs(calibration)
+
+target_link_libraries(calibration hardware_gpio hardware_i2c hardware_spi pico_binary_info pico_stdio pico_time ICM20948)
+
+set(IFC_BUS "I2C" CACHE STRING "Select I2C or SPI bus for accessing the sensor")
+if (IFC_BUS MATCHES "^SPI$")
+    add_compile_definitions(IFC_SPI=1)
+endif()
